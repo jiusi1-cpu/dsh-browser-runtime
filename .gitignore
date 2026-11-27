@@ -1,0 +1,11 @@
+node_modules/
+.hot/
+coverage/
+dist/
+output/
+website-experiences/
+*.private.json
+*.tgz
+*.log
+.env
+.env.*

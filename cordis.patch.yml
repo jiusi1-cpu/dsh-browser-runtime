@@ -1,0 +1,5 @@
+- insert:
+    - id: professor-browser-runtime
+      name: "@local/dsh-browser-runtime"
+      config:
+        dataRoot: !!js dshHomePath('plugin-data/professor-browser')

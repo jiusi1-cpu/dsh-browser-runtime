@@ -1,0 +1,66 @@
+{
+  "name": "@local/dsh-browser-runtime",
+  "version": "0.4.2",
+  "private": true,
+  "type": "module",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./package.json": "./package.json",
+    "./locale/*": "./locale/*",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "index.mjs",
+    "implementation.mjs",
+    "hot-runtime.mjs",
+    "browser-scheduling.mjs",
+    "browser-control.mjs",
+    "browser-mcp.mjs",
+    "browser-owned-tabs.mjs",
+    "browser-experience.mjs",
+    "browser-experience-session.mjs",
+    "WORKBOOK.md",
+    "browser-runtime.mjs",
+    "browser-connection.mjs",
+    "browser-feedback.mjs",
+    "browser-methodology.md",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "locale"
+  ],
+  "dsh": {
+    "hotReload": {
+      "version": 1,
+      "entry": "implementation.mjs",
+      "when": "idle"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "@playwright/mcp": "0.0.82"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-subprocess": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-system-prompt": "0.2.2-rc.5"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "description": "让助手在浏览器中查看网页、点击和填写内容，并显示操作状态。",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jiusi1-cpu/dsh-browser-runtime.git"
+  },
+  "homepage": "https://github.com/jiusi1-cpu/dsh-browser-runtime#readme",
+  "engines": {
+    "node": ">=22",
+    "dsh": "0.2.2-rc.5"
+  }
+}

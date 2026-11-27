@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, rmdir, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, rmdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { assertSnapshotTargets, browserConnectionSettings, protectBrowserToolResponses } from '../browser-connection.mjs'
+import { assertSnapshotTargets, browserConnectionSettings, detectBrowser, protectBrowserToolResponses } from '../browser-connection.mjs'
 
 async function localSettings(context) {
   const directory=await mkdtemp(join(tmpdir(),'dsh-browser-settings-'))
@@ -15,9 +15,31 @@ async function localSettings(context) {
   }
 }
 
-test('fresh installations use manual Edge pairing',async context=>{
+test('fresh installations choose the browser automatically',async context=>{
   const {directory}=await localSettings(context)
-  assert.deepEqual(await browserConnectionSettings(directory),{browser:'msedge'})
+  assert.deepEqual(await browserConnectionSettings(directory),{browser:'auto'})
+})
+
+test('browsers are detected from official extension directories in standard Windows profiles', async context => {
+  const localAppData = await mkdtemp(join(tmpdir(), 'dsh-browser-profiles-'))
+  const options = { platform: 'win32', localAppData }
+  const extension = 'mmlmfjhmonkocbjadbfplnigmagldckm'
+  const chrome = join(localAppData, 'Google', 'Chrome', 'User Data', 'Profile 2', 'Extensions', extension)
+  const edge = join(localAppData, 'Microsoft', 'Edge', 'User Data', 'Default', 'Extensions', extension)
+  const created = []
+  context.after(async () => {
+    for (const folder of created) {
+      for (let current = folder; current !== localAppData; current = dirname(current)) await rmdir(current)
+    }
+    await rmdir(localAppData)
+  })
+  assert.equal(await detectBrowser(options), 'msedge')
+  await mkdir(chrome, { recursive: true })
+  created.push(chrome)
+  assert.equal(await detectBrowser(options), 'chrome')
+  await mkdir(edge, { recursive: true })
+  created.push(edge)
+  assert.equal(await detectBrowser(options), 'msedge')
 })
 
 test('Chrome can use a selected profile with manual pairing',async context=>{
@@ -34,7 +56,7 @@ test('an existing token and profile retain the Edge default',async context=>{
 
 test('connection settings reject invalid browser, profile and token values',async context=>{
   const {directory,write}=await localSettings(context)
-  for(const [configuration,expectation] of [[null,/JSON 对象/],[{browser:'firefox'},/msedge 或 chrome/],[{profile:'../Default'},/配置名称/],[{token:'two words'},/授权码格式/]]){
+  for(const [configuration,expectation] of [[null,/JSON 对象/],[{browser:'firefox'},/msedge 或 chrome/],[{profile:'../Default'},/配置名称/],[{browser:'auto',profile:'Default'},/明确选择/],[{token:'two words'},/授权码格式/]]){
     await write(configuration)
     await assert.rejects(browserConnectionSettings(directory),expectation)
   }

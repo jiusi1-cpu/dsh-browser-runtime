@@ -75,7 +75,7 @@ const actions=new Set(['browser_click','browser_type','browser_fill_form','brows
 export function withBrowserFeedback(client, cleanup) {
   const call=client.callTool.bind(client)
   const close=client.close?.bind(client)
-  let used=false,lastRefresh=0,retryAfter=0,lastNotice=0
+  let used=false,ready=false,lastRefresh=0,retryAfter=0,lastNotice=0
   if(close)client.close=async()=>{
     const result=used && cleanup ? await cleanup().catch(()=>({unconfirmed:true})) : undefined
     await close()
@@ -91,6 +91,7 @@ export function withBrowserFeedback(client, cleanup) {
       used=true
       const initial=await call({name:'browser_tabs',arguments:{action:'list'}},undefined,options)
       if(initial.isError)return initial
+      ready=true
     }
     used=true
     let visible=false
@@ -98,7 +99,10 @@ export function withBrowserFeedback(client, cleanup) {
     const feedbackArgs={function:showBrowserFeedback.toString(),...(target?{target}:{})}
     const refreshPage=['browser_navigate','browser_navigate_back','browser_tabs'].includes(request.name)
     if(refreshPage)retryAfter=0
-    if(actions.has(request.name)&&Date.now()>=retryAfter)try {
+    // Decorative calls have a short deadline. The real first action must own
+    // connection approval instead of a one-second feedback call starting it.
+    const showBefore=ready&&actions.has(request.name)&&Date.now()>=retryAfter
+    if(showBefore)try {
       const feedback=await call({name:'browser_evaluate',arguments:feedbackArgs},undefined,{...options,timeout:1000})
       visible=!feedback.isError
       if(!visible)retryAfter=Date.now()+5000
@@ -108,10 +112,11 @@ export function withBrowserFeedback(client, cleanup) {
       options?.signal?.throwIfAborted()
       const result=await call(request,schema,options)
       succeeded=!result.isError
-      if(!visible&&actions.has(request.name)&&Date.now()-lastNotice>5000){result.content=[...(result.content??[]),{type:'text',text:'本次页面不支持操作提示层；请以页面实际结果为准。'}];lastNotice=Date.now()}
+      if(succeeded)ready=true
+      if(showBefore&&!visible&&Date.now()-lastNotice>5000){result.content=[...(result.content??[]),{type:'text',text:'本次页面不支持操作提示层；请以页面实际结果为准。'}];lastNotice=Date.now()}
       return result
     }finally {
-      if(!options?.signal?.aborted&&Date.now()>=retryAfter&&(actions.has(request.name)||refreshPage||Date.now()-lastRefresh>1500)){
+      if(ready&&!options?.signal?.aborted&&Date.now()>=retryAfter&&(actions.has(request.name)||refreshPage||Date.now()-lastRefresh>1500)){
         try{
           const feedback=await call({name:'browser_evaluate',arguments:{function:`async () => { await (${showBrowserFeedback.toString()})(); return (${hideBrowserFeedback.toString()})(${succeeded}, ${JSON.stringify(request.name)}); }`}},undefined,{...options,timeout:1000})
           if(feedback.isError)retryAfter=Date.now()+5000;else lastRefresh=Date.now()

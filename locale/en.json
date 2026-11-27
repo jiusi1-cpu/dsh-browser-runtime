@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "浏览器操作",
-    "description": "让助手在浏览器中查看网页、点击和填写内容，并显示操作状态。"
+    "description": "让助手在已授权的 Edge 或 Chrome 标签页里读网页、点击和填表。输入 /browser-check 检查连接。",
+    "detail": "START.md"
   }
 }

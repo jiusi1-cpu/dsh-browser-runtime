@@ -35,3 +35,42 @@
 - 页面不支持提示层时，插件会暂缓重复尝试提示层，继续执行网页操作。正常页面仍保留常驻指针与移动/点击反馈。
 - 连续填表优先一次fill_form；不依赖浏览器的任务直接使用相应文件/检索工具，少绕页面。
 - 后续仅业务实现的升级可用开发助手局部更新脚本；当前任务空闲后切换此插件，失败恢复旧实现。变更依赖和固定加载层需另行部署，不承诺所有更新都免重启。
+
+## 进阶设置
+
+首次连接时，插件根据 Edge 和 Chrome 的标准资料目录查找微软扩展。两者都安装时优先 Edge。要固定浏览器或指定资料，在 Harness 数据目录下编辑 `plugin-data/professor-browser/browser-connection.private.json`。Windows 默认位置如下，设置了 `DSH_HOME` 时使用该目录。
+
+```text
+%USERPROFILE%\.dsh\plugin-data\professor-browser\browser-connection.private.json
+```
+
+例如固定 Chrome 的默认资料。
+
+```json
+{
+  "browser": "chrome",
+  "profile": "Default"
+}
+```
+
+- `browser` 可填 `msedge`、`chrome` 或 `auto`。`auto` 只填写这一项即可。旧设置文件省略 `browser` 时沿用 Edge。
+- `profile` 可省略。要固定一个资料，在目标浏览器打开 `edge://version` 或 `chrome://version`，复制「个人资料路径」的最后一段，例如 `Default` 或 `Profile 2`。
+- 在扩展 **Manage clients** 页可以取得本机自动授权码，作为 `token` 保存到这份私有 JSON。此时同时写明 `browser`。授权码绑定浏览器资料。删除 `token` 字段即可恢复手动确认。`/browser-check` 始终通过扩展页面让用户选中标签页。[微软配对指南](https://github.com/microsoft/playwright/blob/main/packages/extension/README.md)
+
+设置会在下一次连接时读取。授权码应只保存在这份本机配置中。
+
+### 命令行安装与开发
+
+将 `web` 换成实际使用的 profile。
+
+```bash
+dsh plugin --profile web add https://github.com/jiusi1-cpu/dsh-browser-runtime/releases/download/v0.5.0/local-dsh-browser-runtime-0.5.0.tgz
+```
+
+源码开发使用 Node.js 22 或以上版本，以及 pnpm。
+
+```bash
+pnpm install --frozen-lockfile
+pnpm test
+pnpm pack
+```

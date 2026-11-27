@@ -1,17 +1,19 @@
 {
   "name": "@local/dsh-browser-runtime",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "main": "index.mjs",
   "exports": {
     ".": "./index.mjs",
+    "./client": "./client.js",
     "./package.json": "./package.json",
     "./locale/*": "./locale/*",
     "./cordis.patch.yml": "./cordis.patch.yml"
   },
   "files": [
     "index.mjs",
+    "client.js",
     "implementation.mjs",
     "hot-runtime.mjs",
     "browser-scheduling.mjs",
@@ -23,14 +25,20 @@
     "WORKBOOK.md",
     "browser-runtime.mjs",
     "browser-connection.mjs",
+    "browser-onboarding.mjs",
     "browser-feedback.mjs",
     "browser-methodology.md",
     "cordis.patch.yml",
     "README.md",
+    "START.md",
+    "docs/ONBOARDING.md",
     "LICENSE",
     "locale"
   ],
   "dsh": {
+    "client": {
+      "platform": "web"
+    },
     "hotReload": {
       "version": 1,
       "entry": "implementation.mjs",
@@ -52,7 +60,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs"
   },
-  "description": "让助手在浏览器中查看网页、点击和填写内容，并显示操作状态。",
+  "description": "让助手在已授权的 Edge 或 Chrome 标签页里读网页、点击和填表。输入 /browser-check 检查连接。",
   "license": "MIT",
   "repository": {
     "type": "git",
